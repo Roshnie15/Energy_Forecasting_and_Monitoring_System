@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Energy Dashboard</title>
+
+    <!-- Tailwind CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body class="bg-gray-900 text-white">
+
+<div class="p-6">
+
+    <!-- Title -->
+    <h1 class="text-3xl font-bold mb-6">⚡ Energy Monitoring Dashboard</h1>
+
+    <!-- Cards -->
+    <div class="grid grid-cols-3 gap-6 mb-6">
+
+        <div class="bg-gray-800 p-4 rounded-2xl shadow">
+            <h2 class="text-gray-400">Voltage</h2>
+            <p id="voltage" class="text-2xl font-bold">--</p>
+        </div>
+
+        <div class="bg-gray-800 p-4 rounded-2xl shadow">
+            <h2 class="text-gray-400">Current</h2>
+            <p id="current" class="text-2xl font-bold">--</p>
+        </div>
+
+        <div class="bg-gray-800 p-4 rounded-2xl shadow">
+            <h2 class="text-gray-400">Power</h2>
+            <p id="power" class="text-2xl font-bold">--</p>
+        </div>
+
+    </div>
+
+    <!-- Graph -->
+    <div class="bg-gray-800 p-6 rounded-2xl shadow mb-6">
+        <canvas id="chart"></canvas>
+    </div>
+
+    <!-- Forecast -->
+    <div class="bg-gray-800 p-6 rounded-2xl shadow">
+        <h2 class="text-xl mb-2">🔮 Forecast</h2>
+        <p>Units: <span id="units">--</span></p>
+        <p>Bill: ₹<span id="bill">--</span></p>
+    </div>
+
+</div>
+
+<script>
+
+let chart;
+let labels = [];
+let dataPoints = [];
+
+async function fetchData() {
+    const res = await fetch('/data/');
+    const data = await res.json();
+
+    document.getElementById('voltage').innerText = data.data.voltage;
+    document.getElementById('current').innerText = data.data.current;
+    document.getElementById('power').innerText = data.data.power;
+
+    // Update graph
+    labels.push(new Date().toLocaleTimeString());
+    dataPoints.push(data.data.power);
+
+    if (labels.length > 10) {
+        labels.shift();
+        dataPoints.shift();
+    }
+
+    updateChart();
+}
+
+async function fetchForecast() {
+    const res = await fetch('/forecast/');
+    const data = await res.json();
+
+    document.getElementById('units').innerText = data.predicted_units;
+    document.getElementById('bill').innerText = data.estimated_bill;
+}
+
+function createChart() {
+    const ctx = document.getElementById('chart').getContext('2d');
+
+    chart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Power',
+                data: dataPoints,
+                borderColor: 'cyan',
+                fill: false
+            }]
+        }
+    });
+}
+
+function updateChart() {
+    chart.data.labels = labels;
+    chart.data.datasets[0].data = dataPoints;
+    chart.update();
+}
+
+createChart();
+
+// Auto update every 3 sec
+setInterval(() => {
+    fetchData();
+    fetchForecast();
+}, 3000);
+
+</script>
+
+</body>
+</html>
+
+<script>
+async function loadForecast() {
+    try {
+        const response = await fetch('/forecast/');
+        const data = await response.json();
+
+        document.getElementById('units').innerText = data.predicted_units.toFixed(2);
+        document.getElementById('bill').innerText = "₹ " + data.estimated_bill.toFixed(2);
+
+    } catch (error) {
+        console.error("Error fetching forecast:", error);
+    }
+}
+
+// call when page loads
+loadForecast();
+
+// optional: refresh every 5 seconds
+setInterval(loadForecast, 5000);
+</script>                                                                           
